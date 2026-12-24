@@ -1,4 +1,4 @@
-# WeChat_publisher
+# WeChat Publisher
 
 写好的公众号文章直接推送到公众号草稿箱里。
 
@@ -6,14 +6,14 @@
 
 ## 这个工具能做什么
 
-把写好的文章、封面和配图交给 Agent，Agent 通过 MCP 调用 WeChat_publisher，完成排版、图片上传和草稿创建。服务会读回草稿核对内容，你再到微信后台预览，并决定何时发布。
+把写好的文章、封面和配图交给 Agent，Agent 通过 MCP 调用 WeChat Publisher，完成排版、图片上传和草稿创建。服务会读回草稿核对内容，你再到微信后台预览，并决定何时发布。
 
 - 管理多个公众号，每个公众号有独立的 MCP 地址和接入令牌。
 - 支持 Markdown 和 HTML 图文，处理封面及正文配图。
 - 查看连接状态、服务器白名单 IP 和每篇文章的入库记录。
 - 按提交 ID 处理重复请求，区分已核对、待核对和结果不确定的草稿。
 
-![WeChat_publisher 工作流程：部署到具有公网 IP 的云服务器，通过 IP 加端口访问，文章与图片经 Agent 进入公众号草稿箱，并读回核对](docs/images/workflow.png)
+![WeChat Publisher 工作流程：部署到具有公网 IP 的云服务器，通过 IP 加端口访问，文章与图片经 Agent 进入公众号草稿箱，并读回核对](docs/images/workflow.png)
 
 ## 怎么使用
 
@@ -33,7 +33,7 @@
 
 以后直接打开 `http://公网IP:端口`，用自己设置的管理员密码登录。需要修改时，点击侧边栏的齿轮按钮（“修改管理员密码”）。
 
-以下截图来自项目实际运行界面，账号、IP、令牌和入库记录为演示数据。
+以下界面示例中的账号、IP、令牌和入库记录均为演示数据。
 
 ![首次运行：创建统一的管理员密码并确认](docs/images/usage-admin-setup.png)
 
@@ -147,7 +147,7 @@
 让能通过终端或 SSH 操作服务器的 Agent 执行下面这段话，替换两处方括号即可。SSH 密钥放在 Agent 的连接配置中。
 
 ```text
-请按仓库 README，将 WeChat_publisher 部署到我的 Linux 云服务器。
+请按仓库 README，将 WeChat Publisher 部署到我的 Linux 云服务器。
 
 仓库：https://github.com/GaeainCloud/WeChat_publisher.git
 服务器：[已配置的 SSH 主机别名或登录方式]
