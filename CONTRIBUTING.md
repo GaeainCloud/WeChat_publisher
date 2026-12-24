@@ -20,4 +20,4 @@ DATA_DIR=./test-results/ui-data node test/ui-fixture.js
 
 测试使用受控微信响应。功能验证需要真实公众号时，应使用自己获准使用的测试账号，并在 PR 中区分自动测试与真实接口验证。不要提交 `.env`、数据库、主密钥、AppSecret、令牌或真实账号截图。
 
-提交 PR 时说明问题、最终行为和验证结果。贡献按本仓库 AGPL-3.0-only 许可证提供。
+提交 PR 时说明问题、最终行为和验证结果。贡献按本仓库的 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE) 提供。

@@ -1,5 +1,9 @@
 # 更新记录
 
+## 未发布
+
+- 许可证由 AGPL-3.0-only 改为 MIT + NO CLAUDE License（MITNC-1.0），同步更新 README、贡献说明和包元数据。
+
 ## 0.1.1
 
 - 默认支持通过 `http://公网IP:端口` 直接访问，无需域名、证书或 Nginx。

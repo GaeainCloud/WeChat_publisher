@@ -348,4 +348,6 @@ pnpm test
 
 ## 许可证
 
-[GNU AGPL v3.0](LICENSE)，SPDX 标识为 `AGPL-3.0-only`。修改本项目并通过网络提供服务时，请按许可证要求向使用者提供对应版本的源代码；完整条款以 [LICENSE](LICENSE) 为准。
+本项目采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)，自定义 SPDX 标识为 `LicenseRef-MITNC-1.0`。
+
+这是一份源码可用许可，允许符合条款的使用、修改、分发和商用，并排除协议定义的 Anthropic 及相关主体。完整条款以 [LICENSE](LICENSE) 为准。
