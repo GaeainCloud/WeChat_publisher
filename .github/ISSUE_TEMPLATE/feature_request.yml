@@ -1,0 +1,10 @@
+name: 功能建议
+description: 描述使用场景与需要的能力
+body:
+  - type: textarea
+    id: request
+    attributes:
+      label: 场景与建议
+      description: 目前遇到什么问题，希望如何解决？
+    validations:
+      required: true

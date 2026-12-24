@@ -1,0 +1,21 @@
+[Unit]
+Description=WeChat_publisher WeChat Draft MCP Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wechat_publisher
+Group=wechat_publisher
+WorkingDirectory=/opt/WeChat_publisher
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --env-file=/opt/WeChat_publisher/.env /opt/WeChat_publisher/src/index.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=35
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

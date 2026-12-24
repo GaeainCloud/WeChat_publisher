@@ -1,0 +1,17 @@
+node_modules/
+.env*
+!.env.example
+data/
+*.log
+test-results/
+coverage/
+dist/
+backups/
+.DS_Store
+*.sqlite*
+*.db*
+*.key
+*.pem
+*.crt
+*.zip
+*.tar.gz

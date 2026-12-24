@@ -1,0 +1,49 @@
+.sidebar{overflow-y:auto}
+.sidebar nav{margin-top:30px;gap:30px}
+.nav-group{display:grid;gap:10px}
+.nav-group-header{display:flex;align-items:center;justify-content:space-between;min-height:28px;padding:0 5px}
+.nav-group-title{margin:0;font-size:14px;font-weight:700;color:#edf0f8;letter-spacing:.2px}
+.nav-submenu{display:grid;gap:4px;margin-left:9px;padding-left:11px;border-left:1px solid #2b3551}
+.nav-submenu .nav-item{padding:11px 14px;font-size:13px;font-weight:500;border-radius:9px}
+.nav-item.nav-settings,.nav-item.nav-settings:hover,.nav-item.nav-settings.active{display:grid;place-items:center;width:28px;height:28px;padding:4px;border:0;border-radius:4px;background:transparent;color:#9ba8c7;flex:none}
+.nav-item.nav-settings:hover,.nav-item.nav-settings.active{color:#fff}
+.nav-settings svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.nav-settings:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wechat-accounts-table{min-width:850px}
+.wechat-accounts-table th:first-child{width:22%}
+.wechat-accounts-table th:nth-child(2){width:22%}
+.wechat-accounts-table th:nth-child(3){width:19%}
+.wechat-accounts-table td{vertical-align:top}
+.wechat-row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.wechat-row-actions .row-button{margin-right:0;white-space:nowrap}
+.wechat-row-actions .row-button:disabled{opacity:.4;cursor:not-allowed}
+.wechat-page-error{margin:0 22px 18px;padding:12px 14px;background:#fff8e8;border:1px solid #ecd6a3;border-radius:10px;color:#805e19;font-size:13px;line-height:1.6}
+.wechat-status-detail{max-width:260px;font-size:12px;line-height:1.5}
+.wechat-mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.wechat-result{max-width:350px;line-height:1.6}
+.wechat-connection-content{padding:26px}
+.wechat-connection-fields{display:grid;gap:18px}
+.wechat-connection-fields input,.wechat-connection-fields textarea{width:100%;min-width:0}
+.wechat-connection-fields textarea{resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.6}
+.wechat-copy-field{display:flex;align-items:center;gap:10px;margin-top:7px}
+.wechat-copy-field input{flex:1;margin:0}
+.wechat-copy-field .button{white-space:nowrap;flex:none}
+#wechat-account-dialog .dialog-actions{flex-wrap:wrap}
+#wechat-rotate{margin-right:auto}
+#wechat-account-form input[readonly]{background:#f4f5f1;color:var(--muted)}
+.wechat-ip-list{margin-bottom:6px;line-height:1.65}
+@media(max-width:1050px){.nav-submenu .nav-item{padding:11px 10px}}
+@media(max-width:700px){
+  .sidebar nav{display:grid;gap:14px;overflow:visible;margin-top:20px}
+  .nav-group{display:grid;gap:6px}
+  .nav-group-header{justify-content:flex-start;gap:12px;padding:0;min-height:26px}
+  .nav-group-title{font-size:13px}
+  .nav-submenu{display:flex;flex-wrap:wrap;gap:6px;margin-left:4px;padding-left:10px}
+  .nav-submenu .nav-item{padding:8px 10px;font-size:12px}
+  .wechat-connection-content{padding:20px}
+  .wechat-copy-field{gap:6px}
+  .wechat-copy-field .button{padding:10px;font-size:12px}
+  #view-wechat-accounts .panel-head{align-items:flex-start;gap:12px;flex-wrap:wrap}
+  #view-wechat-accounts .panel-head h2{font-size:16px}
+  .topbar h1{font-size:24px}
+}

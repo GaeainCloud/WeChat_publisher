@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WeChat_publisher · 公众号 MCP 服务</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/wechat.css">
+</head>
+<body>
+  <div id="login-screen" class="login-screen"><form id="login-form" class="login-card">
+    <h1>WeChat_publisher</h1>
+    <label>管理密码<input name="password" type="password" autocomplete="current-password" maxlength="256" required placeholder="输入管理密码"></label>
+    <label id="confirm-password-field" hidden>确认管理密码<input name="confirmPassword" type="password" autocomplete="new-password" maxlength="256"></label>
+    <p id="login-error" class="form-error" role="alert"></p>
+    <button type="submit" class="button primary" id="login-submit" disabled>正在连接…</button>
+  </form></div>
+  <div class="admin-shell" id="admin-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><img src="/favicon.svg" width="36" height="36" alt=""><strong>WeChat_publisher</strong></div>
+      <nav aria-label="后台管理"><div class="nav-group" role="group" aria-labelledby="wechat-nav-title">
+        <div class="nav-group-header"><h2 class="nav-group-title" id="wechat-nav-title">公众号管理</h2><button class="nav-item nav-settings" id="password-settings" aria-label="修改管理密码" title="修改管理密码"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 3-.7 2.4-2 .9-2.2-.6-2 3.4 1.6 1.8v2.2l-1.6 1.8 2 3.4 2.2-.6 2 .9.7 2.4h4.9l.7-2.4 2-.9 2.2.6 2-3.4-1.6-1.8v-2.2l1.6-1.8-2-3.4-2.2.6-2-.9-.7-2.4Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <div class="nav-submenu"><button class="nav-item" data-view="wechat-accounts">公众号接入</button><button class="nav-item" data-view="wechat-deliveries">入库记录</button></div>
+      </div></nav>
+    </aside>
+    <main>
+      <header class="topbar"><h1 id="page-title">公众号接入</h1><div class="top-actions"><button class="button secondary" id="refresh">刷新</button><button class="button secondary" id="logout">退出登录</button></div></header>
+      <section id="view-wechat-accounts" class="view">
+        <div class="panel">
+          <div class="panel-head"><h2 id="wechat-account-count">公众号接入</h2><div class="actions"><button class="button secondary" id="wechat-detect-ip">检测出口 IP</button><button class="button primary" id="wechat-add">添加公众号</button></div></div>
+          <div id="wechat-account-error" class="wechat-page-error" role="alert" hidden></div>
+          <div class="table-wrap"><table class="wechat-accounts-table"><thead><tr><th>公众号</th><th>连接状态</th><th>白名单 IP</th><th>MCP 接入</th><th>操作</th></tr></thead><tbody id="wechat-accounts-body"><tr><td colspan="5" class="empty">正在读取公众号…</td></tr></tbody></table></div>
+        </div>
+      </section>
+<section id="view-wechat-deliveries" class="view">
+        <div class="panel">
+          <div class="panel-head"><h2>入库记录</h2></div>
+          <div id="wechat-delivery-error" class="wechat-page-error" role="alert" hidden></div>
+          <div class="table-wrap"><table><thead><tr><th>提交时间</th><th>公众号 / 文章</th><th>状态</th><th>草稿 ID</th><th>结果</th></tr></thead><tbody id="wechat-deliveries-body"><tr><td colspan="5" class="empty">正在读取记录…</td></tr></tbody></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="wechat-account-dialog" aria-labelledby="wechat-account-title"><form id="wechat-account-form">
+    <div class="dialog-head"><h2 id="wechat-account-title">添加公众号</h2><button type="button" class="icon-button" data-close="wechat-account-dialog" aria-label="关闭">×</button></div>
+    <input name="id" type="hidden">
+    <div class="form-grid">
+      <label class="full">公众号名称<input name="name" maxlength="60" placeholder="选填"></label>
+      <label class="full">AppID<input name="appId" required pattern="wx[A-Za-z0-9]{16}" maxlength="18" autocomplete="off" spellcheck="false" placeholder="wx…"></label>
+      <label class="full">AppSecret<input name="appSecret" type="password" required pattern="[A-Za-z0-9]{32}" maxlength="32" autocomplete="new-password"></label>
+      <label class="check full" id="wechat-enabled-field" hidden><input name="enabled" type="checkbox">启用 MCP 接入</label>
+    </div>
+    <p id="wechat-form-error" class="form-error" role="alert"></p>
+    <div class="dialog-actions"><button type="button" class="button secondary" id="wechat-rotate" hidden>重置 MCP 令牌</button><button type="button" class="button secondary" data-close="wechat-account-dialog">取消</button><button type="submit" class="button primary">保存</button></div>
+  </form></dialog>
+<dialog id="wechat-connection-dialog" aria-labelledby="wechat-connection-title"><div class="wechat-connection-content">
+    <div class="dialog-head"><h2 id="wechat-connection-title">MCP 配置</h2><button type="button" class="icon-button" data-close="wechat-connection-dialog" aria-label="关闭">×</button></div>
+    <div class="wechat-connection-fields">
+      <label>给 Agent 的配置指令<textarea id="wechat-agent-instruction" rows="4" readonly></textarea></label>
+      <div><button type="button" class="button primary" data-wechat-copy="agent">复制给 Agent</button></div>
+      <label>接入方式<input value="Streamable HTTP" readonly></label>
+      <label>MCP 地址<div class="wechat-copy-field"><input id="wechat-mcp-url" readonly><button type="button" class="button secondary" data-wechat-copy="url">复制地址</button></div></label>
+      <label>Authorization 请求头<div class="wechat-copy-field"><input id="wechat-mcp-token" type="password" readonly><button type="button" class="button secondary" data-wechat-copy="authorization">复制请求头</button></div></label>
+      <label>完整配置<textarea id="wechat-mcp-json" rows="10" readonly spellcheck="false"></textarea></label>
+      <label>白名单 IP<div class="wechat-copy-field"><input id="wechat-mcp-ip" readonly><button type="button" class="button secondary" data-wechat-copy="ip">复制 IP</button></div></label>
+    </div>
+    <div class="dialog-actions"><button type="button" class="button secondary" data-close="wechat-connection-dialog">关闭</button><button type="button" class="button primary" data-wechat-copy="config">复制完整配置</button></div>
+  </div></dialog>
+  <dialog id="password-dialog" aria-labelledby="password-title"><form id="password-form">
+    <div class="dialog-head"><h2 id="password-title">修改管理密码</h2><button type="button" class="icon-button" data-close="password-dialog" aria-label="关闭">×</button></div>
+    <div class="form-grid">
+      <label class="full">当前密码<input name="currentPassword" type="password" autocomplete="current-password" required></label>
+      <label class="full">新密码<input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" placeholder="至少 12 个字符" required></label>
+      <label class="full">确认新密码<input name="confirmPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label>
+    </div><p id="password-error" class="form-error" role="alert"></p>
+    <div class="dialog-actions"><button type="button" class="button secondary" data-close="password-dialog">取消</button><button type="submit" class="button primary">保存</button></div>
+  </form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/wechat.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

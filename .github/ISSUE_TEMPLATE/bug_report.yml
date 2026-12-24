@@ -1,0 +1,28 @@
+name: 问题反馈
+description: 报告可复现的问题
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 版本与运行环境
+      placeholder: 提交 ID / Node.js 版本 / 系统 / Docker 或 systemd
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 提供触发条件和操作步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期结果与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或截图
+      description: 请移除 AppSecret、MCP 令牌、Cookie、密码、完整 .env 和数据库内容。
