@@ -23,7 +23,7 @@
 
 如果要在本地电脑实际运行，电脑也必须具备固定公网 IPv4，并能让 Agent 从公网访问服务端口。普通局域网电脑只启动一个本地端口，不能完成这里的远程接入。
 
-公众号 API IP 白名单填写的是**服务访问微信时的公网出口 IPv4**。`127.0.0.1`、`192.168.x.x` 等回环或内网地址不能填写；域名解析 IP 与公网出口 IP 不一致时，以实际出口为准。
+公众号 API IP 白名单填写的是**服务访问微信时的公网出口 IPv4**。`127.0.0.1`、`192.168.x.x` 等回环或内网地址不能填写；访问 IP 与出口 IP 不一致时，以实际出口为准。
 
 准备好有权管理的公众号 AppID、AppSecret，并确认公众号具备草稿和素材接口权限。Agent 需要支持 HTTP 地址的 Streamable HTTP MCP 和自定义 `Authorization` 请求头。尚未部署时，先按[怎么安装](#怎么安装)完成安装。
 
@@ -75,7 +75,7 @@
 }
 ```
 
-`203.0.113.10` 是文档示例 IP，实际使用时复制工作台生成的地址。工作台会按部署配置生成对应的协议、IP 或域名及端口；默认是 `http://公网IP:端口/mcp/ACCOUNT_ID`。
+`203.0.113.10` 是文档示例 IP。实际使用时直接复制工作台生成的配置，默认地址为 `http://公网IP:端口/mcp/ACCOUNT_ID`，与部署时的 `PUBLIC_BASE_URL` 一致。
 
 不同 Agent 的配置文件结构可能不同，必需的内容是 Streamable HTTP 地址及请求头。令牌只授权对应公众号。更新 AppSecret 不改变 MCP 配置；重置 MCP 令牌后，需要重新配置使用该公众号的 Agent。
 
@@ -134,55 +134,44 @@
 
 ## 怎么安装
 
-源码仓库：[GaeainCloud/WeChat_publisher](https://github.com/GaeainCloud/WeChat_publisher)。也可以下载源码 ZIP 后解压。
+两种部署方式都通过 **`http://公网IP:4210`** 访问。推荐使用 Docker Compose；已有 Node.js 环境时也可以使用 systemd。无需准备域名、证书或 Nginx。
 
 | 项目 | 要求 |
 | --- | --- |
 | 服务器 | Linux 云服务器，具有固定公网 IPv4，能访问微信接口 |
-| 访问地址 | 默认 `http://公网IP:4210`，无需域名或反向代理 |
-| 运行环境 | Node.js **24.12 或以上**、pnpm **10.32.1**；Docker 部署时无需在宿主机安装 Node.js |
+| 运行环境 | 推荐 Docker Engine + Compose 插件；无需在宿主机安装 Node.js |
 | 端口 | 在云安全组和主机防火墙放行所选 TCP 端口，默认 4210 |
 
 ### 用 Agent 部署到云服务器
 
-适用于能够通过终端或 SSH 操作服务器的 Agent。把源码仓库地址和目标服务器交给它；SSH 密钥通过 Agent 的连接配置提供，不放进仓库。
-
-把下面这段发给 Agent，并替换方括号中的内容：
+让能通过终端或 SSH 操作服务器的 Agent 执行下面这段话，替换两处方括号即可。SSH 密钥放在 Agent 的连接配置中。
 
 ```text
-请把 WeChat_publisher 部署到我的云服务器，按仓库 README 的 HTTP 直连方式执行。
+请按仓库 README，将 WeChat_publisher 部署到我的 Linux 云服务器。
 
 仓库：https://github.com/GaeainCloud/WeChat_publisher.git
-版本：[指定 tag / 提交 ID；首次部署可选 main]
-服务器：[具有固定公网 IPv4 的云服务器，填写已配置的 SSH 主机别名或登录方式]
-公网 IP：[服务器的公网 IPv4]
-服务端口：4210
-部署方式：[Docker Compose 或 Node.js + systemd，二选一]
-部署目录：/opt/WeChat_publisher
+服务器：[已配置的 SSH 主机别名或登录方式]
+固定公网 IPv4：[服务器的公网 IP]
 
-先读取仓库 README、.env.example、compose.yaml 和 deploy/ 中的模板。
-核实已有运行环境和端口占用，复用可用环境；只配置本服务，保留其他服务和数据。
-使用单独的数据目录，设置 HOST=0.0.0.0、PORT=4210、PUBLIC_BASE_URL=http://上面的公网IP:4210、TRUST_PROXY=0。
-核实服务器访问微信时的公网 IPv4 出口，填写 EGRESS_IPS；配置所选端口的云安全组和主机防火墙规则。
-启动服务后，把一次性初始化链接交给我，由我在网页创建统一的管理员密码。
-核实公网 healthz、网页登录和服务重启后的数据保留情况。不要把 AppSecret、管理员密码、MCP 令牌或 .env 内容写入提交、日志或交付说明。
-交付访问地址、部署版本、服务管理命令、实际出口 IP、备份位置和验证结果。
-如果尚未添加真实公众号，说明公众号联调尚未完成；不要将健康检查成功当作草稿写入成功。
+使用 Docker Compose，部署到 /opt/WeChat_publisher，复用已有环境并保留其他服务和数据。
+默认端口为 4210；如已占用，选择空闲端口并同步修改以下配置。
+设置 HOST=0.0.0.0、PORT=4210、PUBLIC_BASE_URL=http://上面的公网IP:4210、TRUST_PROXY=0。
+核实服务器访问微信时的公网出口 IPv4，填入 EGRESS_IPS，并放行服务端口的云安全组和主机防火墙。
+启动后检查公网 /healthz 和首次设置页面，将访问地址、部署版本、出口 IP 和服务管理命令交给我。
+把日志中的一次性初始化链接单独交给我，由我在网页创建管理员密码；公众号配置和草稿提交由我随后完成。
 ```
 
-部署完成后，按[怎么使用](#怎么使用)配置公众号和 Agent。Agent 具备远程 MCP 配置能力时，可以直接接收工作台中的“复制给 Agent”指令；否则手动添加地址和请求头。
+部署完成后，按[怎么使用](#怎么使用)添加公众号、配置白名单，再把工作台中的“复制给 Agent”指令交给 Agent。
 
 ### 手动部署
 
-以下采用公网 IP 加端口直接访问。Docker 和 systemd **二选一**；不要让两个实例同时使用同一个数据库或端口。
+以下在 Linux 云服务器上操作，默认使用 Docker Compose。使用 Node.js + systemd 时，完成第 1 步后按后面的[替代方式](#使用-nodejs--systemd替代方式)启动，再继续第 3 步。两种方式二选一。
 
 #### 1. 准备服务器和代码
 
-1. 确认云服务器具有固定公网 IPv4，能访问微信接口。
-2. 检查 TCP 4210 是否空闲，并在云安全组和主机防火墙放行该端口。如果使用其他端口，同步修改下文的 `PORT` 和 `PUBLIC_BASE_URL`。
-3. 安装或复用 Git，以及所选方式需要的 Docker Engine + Compose 插件，或 Node.js + pnpm。Node.js 必须包含 `node:sqlite`，满足上面的版本要求。
+准备 Git，以及 Docker Engine + Compose 插件；选择 systemd 时，改为准备下文要求的 Node.js 和 pnpm。优先复用已有安装。确认 4210 端口空闲，并在云安全组和主机防火墙放行 TCP 4210。换端口时，同时修改下文的 `PORT` 和 `PUBLIC_BASE_URL`。
 
-以下命令将源码下载到 `/opt/WeChat_publisher`。已有该目录时，先确认它的用途；已有实例的升级请看[备份与更新](#备份与更新)。
+下载源码并编辑配置；已有部署请直接看[备份与更新](#备份与更新)：
 
 ```sh
 sudo git clone https://github.com/GaeainCloud/WeChat_publisher.git /opt/WeChat_publisher
@@ -203,41 +192,45 @@ EGRESS_IPS=你的公网出口IPv4
 TRUST_PROXY=0
 ```
 
-把中文占位文字替换为实际 IP。`PUBLIC_BASE_URL` 是浏览器和 Agent 访问的地址，须带上实际服务端口；`HOST=0.0.0.0` 表示应用监听服务器各网卡，它不是访问地址或微信白名单 IP。
+把中文占位文字替换为实际 IP。`PUBLIC_BASE_URL` 是浏览器和 Agent 的访问地址，必须带上服务端口。`HOST=0.0.0.0` 是监听设置，不是访问地址或白名单 IP。
 
-`EGRESS_IPS` 填服务器访问微信时的公网出口 IPv4，普通单公网 IP 云服务器通常与访问 IP 相同。可以在服务器上用 `curl -4 https://api.ipify.org` 辅助确认；若使用 NAT、EIP 或分流路由，以访问微信的实际出口为准。多个固定出口用英文逗号分隔，不能填写回环或内网 IP。
+`EGRESS_IPS` 填访问微信时的公网出口 IPv4，普通单公网 IP 服务器通常与访问 IP 相同。可用 `curl -4 https://api.ipify.org` 辅助确认；使用 NAT 或分流路由时，以访问微信的实际出口为准。多个固定出口用英文逗号分隔。
 
-#### 2A. Docker Compose 方式
+#### 2. 启动服务
 
-仓库的 Compose 使用 Linux `host` 网络，读取 `.env` 的监听配置，直接提供所选端口。此模板面向 Linux 云服务器，参见 [Docker host 网络说明](https://docs.docker.com/engine/network/drivers/host/)。
+创建数据目录并启动：
 
 ```sh
 cd /opt/WeChat_publisher
-sudo docker compose build
 sudo install -d -m 700 -o 1000 -g 1000 data
-sudo docker compose up -d
-sudo docker compose ps
+sudo docker compose up -d --build
+sudo docker compose logs --tail=50 wechat_publisher
 ```
 
-首次启动后的管理员密码创建方式见[创建管理员密码](#3-创建管理员密码)。已有密码和数据时，重启会继续使用。
+Compose 使用 Linux `host` 网络，直接监听 `.env` 中的端口。宿主机的 `./data` 挂载到容器 `/app/data`，保存数据库、管理员密码和主密钥；目录属主 UID 1000 与容器用户一致。
 
-容器内使用非 root 的 `node` 用户（UID 1000），`./data` 挂载到 `/app/data`，数据库和主密钥保存在宿主机。`DATA_DIR` 在容器内固定为 `/app/data`，不需要改 Compose 文件中的路径。
+#### 3. 创建密码并打开后台
+
+打开日志中的 `http://公网IP:4210/#setup=...` 一次性链接，输入并确认至少 12 个字符的管理员密码。以后直接访问 `http://公网IP:4210` 登录。使用其他端口时，以日志中的实际地址为准。
+
+密码只需创建一次，重启或升级后继续使用。已设置密码后初始化链接失效；尚未设置就重启时，使用最新日志中的链接。
+
+在自己电脑上检查公网访问，把 IP 和端口换成实际值：
 
 ```sh
-sudo docker compose logs --tail=100 wechat_publisher
-sudo docker compose restart wechat_publisher
-sudo docker compose stop wechat_publisher
+curl --fail http://你的公网IP:4210/healthz
 ```
 
-#### 2B. Node.js + systemd 方式
+预期返回 `{"status":"ok","version":"0.1.1"}`。确认网页能登录后，按[怎么使用](#怎么使用)添加公众号并提交文章。健康检查通过只代表服务可用，草稿入库结果以实际提交和读回核对为准。
 
-先核实全机可用的 Node.js 和 pnpm；示例 systemd 配置默认 Node 路径为 `/usr/bin/node`。
+#### 使用 Node.js + systemd（替代方式）
+
+使用 Node.js **24.12 或以上**（包含 `node:sqlite`）和 pnpm **10.32.1**，优先复用服务用户可访问的已有运行时。完成第 1 步的代码和 `.env` 配置后，用以下命令替代 Docker 启动步骤；不要同时运行两个实例。
+
+先用 `node --version`、`pnpm --version` 确认版本，用 `command -v node` 确认 Node.js 的绝对路径。`wechat_publisher` 用户已存在时跳过 `useradd`。
 
 ```sh
-node --version
-pnpm --version
-command -v node
-command -v pnpm
+cd /opt/WeChat_publisher
 sudo useradd --system --user-group --home-dir /opt/WeChat_publisher --shell /usr/sbin/nologin wechat_publisher
 sudo chown -R wechat_publisher:wechat_publisher /opt/WeChat_publisher
 sudo -u wechat_publisher -H bash -c 'cd /opt/WeChat_publisher && pnpm install --prod --frozen-lockfile'
@@ -245,73 +238,44 @@ sudo cp deploy/wechat_publisher.service /etc/systemd/system/wechat_publisher.ser
 sudoedit /etc/systemd/system/wechat_publisher.service
 ```
 
-`wechat_publisher` 用户已存在时跳过创建。确认该用户能执行 Node.js 和 pnpm；如果它们只安装在个人的 nvm 目录中，使用对服务用户可访问的已有运行时或系统安装位置，并把 `ExecStart` 中的 `/usr/bin/node` 改为实际绝对路径。自定义部署目录时也要同步修改 `WorkingDirectory`、`.env` 路径和入口文件路径。
+将服务文件 `ExecStart` 中的 `/usr/bin/node` 改为实际 Node.js 路径，确认服务用户可以执行它。自定义部署目录时，同步修改 `WorkingDirectory`、`.env` 和入口文件路径。然后启动并查看初始化链接：
 
 ```sh
 sudo systemctl daemon-reload
 sudo systemctl enable --now wechat_publisher
-sudo systemctl status wechat_publisher --no-pager
-sudo journalctl -u wechat_publisher -n 100 --no-pager
-```
-
-常用操作：`sudo systemctl restart wechat_publisher` 重启，`sudo systemctl stop wechat_publisher` 停止。
-
-#### 3. 创建管理员密码
-
-首次运行且尚未设置管理员密码时，服务日志会给出一次性初始化链接。根据安装方式查看日志：
-
-```sh
-# Docker Compose
-sudo docker compose logs --tail=50 wechat_publisher
-
-# systemd
 sudo journalctl -u wechat_publisher -n 50 --no-pager
 ```
 
-打开日志中的 `http://公网IP:端口/#setup=...` 链接，在网页输入并确认自己的管理员密码。设置成功后直接进入后台，以后用普通访问地址和这个密码登录，统一管理所有公众号。
+继续[第 3 步](#3-创建密码并打开后台)，通过同一个 `http://公网IP:4210` 创建密码、登录和验证。
 
-密码保存在持久化数据目录中，重启或升级不会要求重新创建。已设置密码后初始化链接失效；如果尚未设置密码就重启，请使用最新启动日志中的链接。
+### 常用管理命令
 
-如需在首次启动前通过终端预设密码，Node.js 部署可执行 `pnpm setup`，Docker 部署可执行 `sudo docker compose run --rm wechat_publisher node scripts/setup.js`。已有密码时，初始化脚本不会覆盖它。
+Docker 命令在 `/opt/WeChat_publisher` 下执行。
 
-#### 4. 验证部署
+| 操作 | Docker Compose | Node.js + systemd |
+| --- | --- | --- |
+| 查看日志 | `sudo docker compose logs --tail=50 wechat_publisher` | `sudo journalctl -u wechat_publisher -n 50 --no-pager` |
+| 重启 | `sudo docker compose restart wechat_publisher` | `sudo systemctl restart wechat_publisher` |
+| 停止 | `sudo docker compose stop wechat_publisher` | `sudo systemctl stop wechat_publisher` |
 
-把下面的 IP 和端口替换为 `.env` 中配置的实际值：
+<details>
+<summary>可选：HTTPS 访问</summary>
 
-```sh
-curl --fail http://你的公网IP:4210/healthz
-```
+HTTP 直连不加密传输。需要加密访问，或 Agent 只接受 HTTPS MCP 地址时，可使用同机 HTTPS 反向代理；[Nginx 示例模板](deploy/nginx.conf.example)供选配时参考。
 
-预期返回 `{"status":"ok","version":"0.1.1"}`。再在浏览器打开同一个公网地址，用刚设置的密码登录。网页可登录与健康检查通过，表示基础部署可用；真实公众号入库需按[怎么使用](#怎么使用)完成配置和实际提交核对。
-
-### 可选：启用 HTTPS
-
-HTTP 直连不提供传输加密。需要加密访问，或所用 Agent 只接受 HTTPS MCP 地址时，可以配置 HTTPS 入口。已有同机 HTTPS 反向代理可以复用，也可采用仓库中的 Nginx 模板。
-
-准备与访问地址匹配的证书，然后将 `.env` 中这几项改为：
+为实际 HTTPS 访问地址配置匹配的证书、代理入口和证书续期，再调整 `.env`：
 
 ```dotenv
 HOST=127.0.0.1
-PUBLIC_BASE_URL=https://publish.example.com
+PUBLIC_BASE_URL=https://你的HTTPS访问地址
 TRUST_PROXY=1
 ```
 
-将示例地址换成实际 HTTPS 地址，保留原 `PORT`、`DATA_DIR` 和 `EGRESS_IPS`。使用公网 IP 访问 HTTPS 时，证书须包含该 IP；可参考 [Let's Encrypt IP 证书说明](https://letsencrypt.org/2026/03/11/shorter-certs-certbot)。使用域名时，核实域名解析和对应证书。配置证书自动续期及续期后的代理重载。
+保留原 `PORT`、`DATA_DIR` 和 `EGRESS_IPS`。代理目标端口须与 `PORT` 一致，并保留模板中的原始 `Host`（含端口）、`Authorization` 和转发头设置。模板的站点地址和证书路径要换成实际值；使用 IP 证书时，对应默认 TLS 站点须返回包含该 IP 的证书。
 
-Nginx 示例：
+`TRUST_PROXY=1` 只信任同机回环代理。验证代理配置后重载代理并重启本服务，再通过 HTTPS 地址检查登录，将工作台生成的新 MCP 地址更新到 Agent。原有数据和管理员密码继续保留。
 
-```sh
-sudo cp deploy/nginx.conf.example /etc/nginx/conf.d/wechat_publisher.conf
-sudoedit /etc/nginx/conf.d/wechat_publisher.conf
-sudo nginx -t
-sudo systemctl reload nginx
-```
-
-将模板中的两个 `server_name` 和证书路径改为实际值，应用端口改过时同步修改 `proxy_pass`。保留原始 `Host`（含非默认端口）、`Authorization`、`X-Forwarded-Proto` 和 `X-Forwarded-For` 设置，以及 16 MB 请求体上限和 180 秒代理超时。HTTPS 端口改过时，同时修改 `listen`、HTTP 跳转目标和 `PUBLIC_BASE_URL`。只有 `nginx -t` 成功后才重载。
-
-用 IP 访问 HTTPS 时，需让对应监听地址的默认 TLS 站点返回该 IP 的证书；已有多个站点时核实默认站点，避免覆盖其他站点的用途。参见 [Nginx HTTPS 配置说明](https://nginx.org/en/docs/http/configuring_https_servers.html)。`TRUST_PROXY=1` 只信任同机回环代理，远端代理或容器桥接拓扑需要单独适配。
-
-重启本服务后，通过新的 HTTPS 地址核实登录与 MCP 配置。原有数据和管理员密码继续保留；公网访问地址变化后，将工作台生成的新 MCP 地址更新到 Agent。
+</details>
 
 ## 配置
 
@@ -357,9 +321,8 @@ systemd 方式把停止和启动命令替换为 `sudo systemctl stop wechat_publ
 | 微信 `40125` / `40013` | 核对 AppSecret / AppID 是否有效且属于同一个公众号 |
 | 微信 `48001` / `48002` | 核对公众号的接口权限 |
 | HTTP `412` | 此版本已包含请求体 `Content-Length` 修复；确认部署的是本版本，并检查代理链是否改写请求 |
-| “此服务配置为 HTTPS” | 若采用 HTTP 直连，将 `PUBLIC_BASE_URL` 改为 `http://公网IP:端口`；若选用 HTTPS，核对代理转发头和 `TRUST_PROXY=1` |
-| “来源或访问地址不允许” | 实际访问的 IP、域名或端口与 `PUBLIC_BASE_URL` 不一致，或代理没有保留完整 `Host` |
-| 用 IP 访问时证书不匹配 | 核对证书是否包含该 IP，以及 HTTPS 入口是否在无 SNI 时返回正确的 IP 证书 |
+| “此服务配置为 HTTPS” | 默认直连时，将 `PUBLIC_BASE_URL` 改为 `http://公网IP:端口`，保持 `HOST=0.0.0.0`、`TRUST_PROXY=0`；选用 HTTPS 时参考上面的选配说明 |
+| “来源或访问地址不允许” | 实际访问地址须与 `PUBLIC_BASE_URL` 的协议、主机和端口一致；使用可选代理时需保留完整 `Host` |
 | MCP 返回 `401` | 令牌缺失、已重置或接入已停用；重新复制配置 |
 | 直接用浏览器打开 MCP 地址失败 | MCP 端点要求带令牌的协议 POST 请求，应使用 MCP 客户端验证 |
 | 容器无法写入数据库 | 核对宿主机 `data/` 的属主是否为 UID 1000、挂载路径及写权限 |
