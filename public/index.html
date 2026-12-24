@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>WeChat_publisher · 公众号 MCP 服务</title>
+  <title>WeChat Publisher · 公众号 MCP 服务</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/wechat.css">
 </head>
 <body>
   <div id="login-screen" class="login-screen"><form id="login-form" class="login-card">
-    <h1>WeChat_publisher</h1>
+    <h1>WeChat Publisher</h1>
     <p id="setup-intro" class="setup-intro" hidden>首次使用，请创建管理员密码。此密码用于统一管理所有公众号。</p>
     <label>管理员密码<input name="password" type="password" autocomplete="current-password" maxlength="256" required placeholder="输入管理员密码"></label>
     <label id="confirm-password-field" hidden>确认管理员密码<input name="confirmPassword" type="password" autocomplete="new-password" maxlength="256"></label>
@@ -19,7 +19,7 @@
   </form></div>
   <div class="admin-shell" id="admin-shell" hidden>
     <aside class="sidebar">
-      <div class="brand"><img src="/favicon.svg" width="36" height="36" alt=""><strong>WeChat_publisher</strong></div>
+      <div class="brand"><img src="/favicon.svg" width="36" height="36" alt=""><strong>WeChat Publisher</strong></div>
       <nav aria-label="后台管理"><div class="nav-group" role="group" aria-labelledby="wechat-nav-title">
         <div class="nav-group-header"><h2 class="nav-group-title" id="wechat-nav-title">公众号管理</h2><button class="nav-item nav-settings" id="password-settings" aria-label="修改管理员密码" title="修改管理员密码"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 3-.7 2.4-2 .9-2.2-.6-2 3.4 1.6 1.8v2.2l-1.6 1.8 2 3.4 2.2-.6 2 .9.7 2.4h4.9l.7-2.4 2-.9 2.2.6 2-3.4-1.6-1.8v-2.2l1.6-1.8-2-3.4-2.2.6-2-.9-.7-2.4Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
         <div class="nav-submenu"><button class="nav-item" data-view="wechat-accounts">公众号接入</button><button class="nav-item" data-view="wechat-deliveries">入库记录</button></div>
