@@ -1,4 +1,5 @@
-# Optional Nginx example; an existing same-host HTTPS proxy can be reused.
+# Optional HTTPS setup; direct HTTP access does not use this file.
+# Configure HOST=127.0.0.1, PUBLIC_BASE_URL=https://..., TRUST_PROXY=1 in .env.
 # Replace both server_name values with your public IP or domain, and use the
 # matching certificate paths. IP access needs an IP SAN certificate and the
 # correct default TLS server on this listen address; see README before enabling.

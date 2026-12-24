@@ -1,12 +1,11 @@
 services:
   wechat_publisher:
     build: .
-    image: wechat_publisher:0.1.0
+    image: wechat_publisher:0.1.1
     restart: unless-stopped
     network_mode: host
     env_file: .env
     environment:
-      HOST: 127.0.0.1
       DATA_DIR: /app/data
     volumes:
       - ./data:/app/data

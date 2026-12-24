@@ -13,7 +13,7 @@ export function mountMcp(app, { store, wechat, drafts, egress, limiter, basePath
       return res.status(401).set('WWW-Authenticate', 'Bearer realm="WeChat_publisher"').json({ error: 'MCP 令牌无效或接入已停用' });
     }
     if (req.method !== 'POST') return res.status(405).set('Allow', 'POST').json({ error: '此端点使用无状态 Streamable HTTP，请发送 POST 请求' });
-    const server = new McpServer({ name: `WeChat_publisher-${account.id}`, version: '0.1.0' }, {
+    const server = new McpServer({ name: `WeChat_publisher-${account.id}`, version: '0.1.1' }, {
       instructions: `此接入仅操作公众号「${account.name}」，不提供正式发布或群发。先使用 get_account_status 检查连接。提交文章用 create_draft，必须提供稳定 request_id 和封面；重试复用同一 request_id。只有 verified=true 表示创建并读回核对完成。`
     });
     const safe = handler => async args => {

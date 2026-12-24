@@ -6,10 +6,12 @@ import { join } from 'node:path';
 import { request as httpRequest } from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { readConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { hashPassword } from '../src/security.js';
-import { mockWechat } from './fixtures.js';
+import { mockWechat, PNG } from './fixtures.js';
 
 function request(url, options = {}) {
   return new Promise((resolve, reject) => {
@@ -17,7 +19,7 @@ function request(url, options = {}) {
       const chunks = [];
       res.on('data', chunk => chunks.push(chunk));
       res.on('error', reject);
-      res.on('end', () => resolve({ status: res.statusCode, headers: new Headers(res.headers), json: async () => JSON.parse(Buffer.concat(chunks)) }));
+      res.on('end', () => resolve({ status: res.statusCode, headers: new Headers(res.headers), body: Buffer.concat(chunks), json: async () => JSON.parse(Buffer.concat(chunks)) }));
     });
     req.on('error', reject);
     req.end(options.body);
@@ -28,7 +30,7 @@ test('production rejects missing or non-public deployment settings before creati
   const root = mkdtempSync(join(tmpdir(), 'wechat-publisher-config-'));
   const valid = { PUBLIC_BASE_URL: 'https://publish.example.com', EGRESS_IPS: '8.8.4.4' };
   const cases = [
-    ...['', 'http://publish.example.com', 'http://127.0.0.1:4210', 'https://127.0.0.1', 'https://127.1',
+    ...['', 'ftp://publish.example.com', 'http://127.0.0.1:4210', 'http://192.168.1.10:4210', 'https://127.0.0.1', 'https://127.1',
       'https://localhost', 'https://localhost.', 'https://app.localhost', 'https://server.local',
       'https://server.internal', 'https://server.home.arpa', 'https://192.168.1.10', 'https://10.1.2.3',
       'https://[::1]', 'https://[fd00::1]', 'https://0.0.0.0', 'https://203.0.113.10',
@@ -42,6 +44,16 @@ test('production rejects missing or non-public deployment settings before creati
     assert.throws(() => readConfig({ ...valid, ...values, DATA_DIR: dataDir }), /PUBLIC_BASE_URL|EGRESS_IPS/);
     assert.equal(existsSync(dataDir), false);
   }
+});
+
+test('direct HTTP accepts a public IP and port, listens on all interfaces, and does not trust proxy headers', () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'wechat-publisher-direct-config-'));
+  const config = readConfig({ DATA_DIR: dataDir, PUBLIC_BASE_URL: 'http://8.8.4.4:4210', EGRESS_IPS: '8.8.4.4' });
+  assert.equal(config.host, '0.0.0.0');
+  assert.equal(config.publicUrl, 'http://8.8.4.4:4210');
+  assert.equal(config.local, false);
+  assert.equal(config.trustProxy, false);
+  assert.deepEqual(config.egressIps, ['8.8.4.4']);
 });
 
 test('production keeps the internal loopback listener separate from public HTTPS and IPv4 egress', () => {
@@ -75,6 +87,7 @@ test('production HTTP entry enforces HTTPS and returns public MCP and whitelist 
   const login = await request(`${base}/api/login`, { method: 'POST', headers, body: JSON.stringify({ password: 'deployment-test-password' }) });
   assert.equal(login.status, 200);
   assert.match(login.headers.get('set-cookie'), /; Secure/);
+  assert.match(login.headers.get('strict-transport-security'), /max-age=/);
   headers.Cookie = login.headers.get('set-cookie').split(';')[0];
   headers['X-CSRF-Token'] = (await login.json()).csrf;
   const added = await request(`${base}/api/accounts`, { method: 'POST', headers, body: JSON.stringify({ name: '测试公众号', appId: 'wx1111111111111111', appSecret: 'a'.repeat(32) }) });
@@ -90,8 +103,62 @@ test('production HTTP entry enforces HTTPS and returns public MCP and whitelist 
   assert.equal((await request(`${base}/api/setup`, { method: 'POST', headers, body: '{}' })).status, 403);
 });
 
-test('first-run administrator setup requires its one-time link, persists across restarts, and supports password changes', async t => {
-  const config = readConfig({ DATA_DIR: mkdtempSync(join(tmpdir(), 'wechat-publisher-admin-')), PUBLIC_BASE_URL: 'https://publish.example.com', EGRESS_IPS: '8.8.4.4', TRUST_PROXY: '1' });
+test('direct production HTTP supports authenticated management and real MCP draft requests without a proxy', async t => {
+  const config = readConfig({ DATA_DIR: mkdtempSync(join(tmpdir(), 'wechat-publisher-direct-http-')), PUBLIC_BASE_URL: 'http://8.8.4.4:4210', EGRESS_IPS: '8.8.4.4' });
+  writeFileSync(config.passwordFile, JSON.stringify({ passwordHash: await hashPassword('deployment-test-password') }));
+  const upstream = mockWechat();
+  const service = createApp(config, { request: upstream.request });
+  const listener = service.app.listen(0, '127.0.0.1');
+  await new Promise(resolve => listener.once('listening', resolve));
+  t.after(async () => { await new Promise(resolve => listener.close(resolve)); service.close(); });
+  const base = `http://127.0.0.1:${listener.address().port}`;
+  const headers = { Host: '8.8.4.4:4210', 'Content-Type': 'application/json' };
+  assert.equal((await request(`${base}/api/accounts`, { headers })).status, 401);
+  assert.equal((await request(`${base}/api/session`, { headers: { ...headers, Origin: 'http://wrong.example.com' } })).status, 403);
+  assert.equal((await request(`${base}/api/session`, { headers: { ...headers, Host: '8.8.4.4' } })).status, 403);
+  const login = await request(`${base}/api/login`, { method: 'POST', headers, body: JSON.stringify({ password: 'deployment-test-password' }) });
+  assert.equal(login.status, 200);
+  assert.doesNotMatch(login.headers.get('set-cookie'), /; Secure/);
+  assert.match(login.headers.get('set-cookie'), /HttpOnly/);
+  assert.match(login.headers.get('set-cookie'), /SameSite=Strict/);
+  assert.equal(login.headers.get('strict-transport-security'), null);
+  headers.Cookie = login.headers.get('set-cookie').split(';')[0];
+  assert.equal((await request(`${base}/api/accounts`, { method: 'POST', headers, body: '{}' })).status, 403);
+  headers['X-CSRF-Token'] = (await login.json()).csrf;
+  const added = await request(`${base}/api/accounts`, { method: 'POST', headers, body: JSON.stringify({ name: 'HTTP 测试公众号', appId: 'wx1111111111111111', appSecret: 'a'.repeat(32) }) });
+  assert.equal(added.status, 201);
+  const { account } = await added.json();
+  const connection = await (await request(`${base}/api/accounts/${account.id}/connection`, { headers })).json();
+  assert.equal(connection.url, `${config.publicUrl}/mcp/${account.id}`);
+  assert.ok(connection.agentInstruction.includes(connection.url));
+  const client = new Client({ name: 'direct-http-client', version: '1.0.0' });
+  t.after(() => client.close());
+  await client.connect(new StreamableHTTPClientTransport(new URL(connection.url), {
+    requestInit: { headers: { Authorization: `Bearer ${connection.token}` } },
+    fetch: async (url, options = {}) => {
+      const target = new URL(url);
+      assert.equal(target.origin, config.publicUrl);
+      const wireHeaders = new Headers(options.headers);
+      wireHeaders.set('Host', target.host);
+      const response = await request(`${base}${target.pathname}${target.search}`, { ...options, headers: Object.fromEntries(wireHeaders) });
+      return new Response(response.body, { status: response.status, headers: response.headers });
+    }
+  }));
+  assert.equal((await client.listTools()).tools.length, 5);
+  const article = { request_id: 'direct-http-article', title: 'HTTP 直连测试', content: '完整的正文。', cover: PNG };
+  const first = JSON.parse((await client.callTool({ name: 'create_draft', arguments: article })).content[0].text);
+  assert.equal(first.verified, true);
+  const repeated = JSON.parse((await client.callTool({ name: 'create_draft', arguments: article })).content[0].text);
+  assert.equal(repeated.media_id, first.media_id);
+  assert.equal(repeated.reused, true);
+  assert.equal(upstream.calls.filter(row => row.path === '/cgi-bin/draft/add').length, 1);
+});
+
+for (const mode of [
+  { name: 'direct HTTP', publicUrl: 'http://8.8.4.4:4210', proxy: false },
+  { name: 'HTTPS proxy', publicUrl: 'https://publish.example.com', proxy: true }
+]) test(`first-run admin setup, restart, password change and logout work over ${mode.name}`, async t => {
+  const config = readConfig({ DATA_DIR: mkdtempSync(join(tmpdir(), 'wechat-publisher-admin-')), PUBLIC_BASE_URL: mode.publicUrl, EGRESS_IPS: '8.8.4.4', TRUST_PROXY: mode.proxy ? '1' : '0' });
   async function start() {
     const service = createApp(config, { request: mockWechat().request });
     const listener = service.app.listen(0, '127.0.0.1');
@@ -100,7 +167,7 @@ test('first-run administrator setup requires its one-time link, persists across 
     const stop = async () => { if (closed) return; closed = true; await new Promise(resolve => listener.close(resolve)); service.close(); };
     t.after(stop);
     const base = `http://127.0.0.1:${listener.address().port}`;
-    const call = (path, options = {}) => request(base + path, { ...options, headers: { Host: 'publish.example.com', 'X-Forwarded-Proto': 'https', 'Content-Type': 'application/json', ...options.headers } });
+    const call = (path, options = {}) => request(base + path, { ...options, headers: { Host: new URL(config.publicUrl).host, ...(mode.proxy ? { 'X-Forwarded-Proto': 'https' } : {}), 'Content-Type': 'application/json', ...options.headers } });
     return { service, stop, call };
   }
   let f = await start();
@@ -122,7 +189,8 @@ test('first-run administrator setup requires its one-time link, persists across 
   assert.equal(existsSync(config.passwordFile), false);
   const setup = await f.call('/api/setup', { method: 'POST', headers, body });
   assert.equal(setup.status, 200);
-  assert.match(setup.headers.get('set-cookie'), /; Secure/);
+  assert.equal(/; Secure/.test(setup.headers.get('set-cookie')), mode.proxy);
+  assert.equal(setup.headers.has('strict-transport-security'), mode.proxy);
   assert.equal(f.service.getSetupUrl(), null);
   assert.ok(existsSync(config.passwordFile));
   await f.stop();
@@ -137,7 +205,13 @@ test('first-run administrator setup requires its one-time link, persists across 
   const oldSession = { Cookie: login.headers.get('set-cookie').split(';')[0], 'X-CSRF-Token': (await login.json()).csrf };
   const changed = await f.call('/api/password', { method: 'POST', headers: oldSession, body: JSON.stringify({ currentPassword: 'my-administrator-password', password: 'my-new-administrator-password' }) });
   assert.equal(changed.status, 200);
+  assert.equal(/; Secure/.test(changed.headers.get('set-cookie')), mode.proxy);
   assert.equal((await f.call('/api/accounts', { headers: oldSession })).status, 401);
   assert.equal((await f.call('/api/login', { method: 'POST', body: JSON.stringify({ password: 'my-administrator-password' }) })).status, 401);
   assert.equal((await f.call('/api/login', { method: 'POST', body: JSON.stringify({ password: 'my-new-administrator-password' }) })).status, 200);
+  const newSession = { Cookie: changed.headers.get('set-cookie').split(';')[0], 'X-CSRF-Token': (await changed.json()).csrf };
+  const logout = await f.call('/api/logout', { method: 'POST', headers: newSession, body: '{}' });
+  assert.equal(logout.status, 200);
+  assert.equal(/; Secure/.test(logout.headers.get('set-cookie')), mode.proxy);
+  assert.equal((await (await f.call('/api/session', { headers: newSession })).json()).authenticated, false);
 });

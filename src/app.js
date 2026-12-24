@@ -16,6 +16,8 @@ const credentialSchema = z.object({ name: z.string().trim().max(60).optional(), 
 const redactAccount = row => ({ id: row.id, name: row.name, appId: row.app_id, enabled: Boolean(row.enabled), status: row.status, statusMessage: row.status_message, observedIp: row.observed_ip, checkedAt: row.checked_at, createdAt: row.created_at });
 
 export function createApp(config, dependencies = {}) {
+  const requireHttps = !config.local && new URL(config.publicUrl).protocol === 'https:';
+  const cookieOptions = { httpOnly: true, sameSite: 'strict', secure: requireHttps, path: '/' };
   const store = dependencies.store || createStore(config);
   const wechat = dependencies.wechat || new Wechat(store, dependencies.request);
   const drafts = createDraftService(store, wechat);
@@ -42,10 +44,10 @@ export function createApp(config, dependencies = {}) {
     const origin = req.headers.origin;
     const host = req.headers.host;
     if (![...validOrigins].some(value => new URL(value).host === host) || origin && !validOrigins.has(origin)) return res.status(403).json({ error: '来源或访问地址不允许' });
-    if (!config.local && !req.secure && req.path !== '/healthz') return res.status(400).json({ error: '此服务仅接受 HTTPS 连接' });
+    if (requireHttps && !req.secure && req.path !== '/healthz') return res.status(400).json({ error: '此服务配置为 HTTPS，请使用配置的访问地址' });
     res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
       'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" });
-    if (!config.local) res.set('Strict-Transport-Security', 'max-age=31536000');
+    if (requireHttps && req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
     if (req.path.startsWith('/api') || req.path.startsWith('/mcp')) res.set('Cache-Control', 'no-store');
     next();
   });
@@ -53,11 +55,11 @@ export function createApp(config, dependencies = {}) {
   app.use('/api', limit(200, 60_000));
   app.use('/mcp', limit(100, 60_000));
   app.use(express.json({ limit: '16mb' }));
-  app.get('/healthz', (_req, res) => res.json({ status: 'ok', version: '0.1.0' }));
+  app.get('/healthz', (_req, res) => res.json({ status: 'ok', version: '0.1.1' }));
   const getSessionToken = req => req.headers.cookie?.split(';').map(v => v.trim()).find(v => v.startsWith('draft_session='))?.slice('draft_session='.length);
   const establish = res => {
     const session = store.newSession();
-    res.cookie('draft_session', session.token, { httpOnly: true, sameSite: 'strict', secure: !config.local, maxAge: 12 * 60 * 60 * 1000, path: '/' });
+    res.cookie('draft_session', session.token, { ...cookieOptions, maxAge: 12 * 60 * 60 * 1000 });
     return session;
   };
   app.get('/api/session', (req, res) => {
@@ -85,14 +87,14 @@ export function createApp(config, dependencies = {}) {
     if (!['GET', 'HEAD'].includes(req.method) && req.headers['x-csrf-token'] !== session.csrf) return res.status(403).json({ error: '页面会话已失效，请刷新后重试' });
     next();
   });
-  app.post('/api/logout', (req, res) => { store.logout(getSessionToken(req)); res.clearCookie('draft_session', { path: '/' }); res.json({ ok: true }); });
+  app.post('/api/logout', (req, res) => { store.logout(getSessionToken(req)); res.clearCookie('draft_session', cookieOptions); res.json({ ok: true }); });
   app.post('/api/password', async (req, res) => {
     if (!await checkPassword(z.string().max(256).parse(req.body.currentPassword), passwordHash)) throw new AppError('当前管理员密码不正确');
     await savePassword(passwordSchema.parse(req.body.password));
     store.db.prepare('DELETE FROM sessions').run();
     res.json({ ok: true, csrf: establish(res).csrf });
   });
-  app.get('/api/system', (_req, res) => res.json({ publicUrl: config.publicUrl, local: config.local, egress: egress(), version: '0.1.0' }));
+  app.get('/api/system', (_req, res) => res.json({ publicUrl: config.publicUrl, local: config.local, egress: egress(), version: '0.1.1' }));
   app.post('/api/egress/check', limit(6, 60_000), async (_req, res) => {
     let ip;
     for (const url of ['https://api.ipify.org?format=json', 'https://myip.ipip.net']) {
