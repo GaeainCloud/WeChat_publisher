@@ -1,5 +1,5 @@
 [Unit]
-Description=WeChat_publisher WeChat Draft MCP Service
+Description=WeChat Publisher WeChat Draft MCP Service
 After=network-online.target
 Wants=network-online.target
 
