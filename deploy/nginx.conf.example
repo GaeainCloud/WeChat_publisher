@@ -1,4 +1,7 @@
-# Replace publish.example.com and both certificate paths before enabling.
+# Optional Nginx example; an existing same-host HTTPS proxy can be reused.
+# Replace both server_name values with your public IP or domain, and use the
+# matching certificate paths. IP access needs an IP SAN certificate and the
+# correct default TLS server on this listen address; see README before enabling.
 server {
     listen 80;
     server_name publish.example.com;
@@ -17,7 +20,7 @@ server {
     location / {
         proxy_pass http://127.0.0.1:4210;
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header Authorization $http_authorization;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-For $remote_addr;

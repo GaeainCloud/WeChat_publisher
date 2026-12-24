@@ -8,5 +8,5 @@
 - Markdown / HTML 图文草稿、封面和配图上传、创建后读回核对及重复请求处理。
 - 包含微信 HTTP 412 请求体长度修复与出口 IP 检测备用接口。
 - 提供 Docker Compose、systemd、Nginx 模板，以及 Agent 和手动部署说明。
-- 正式运行要求公网 HTTPS 入口和固定公网 IPv4 出口；普通本地环境仅用于模拟测试。
+- 正式运行要求公网 HTTPS 入口和固定公网 IPv4 出口，支持公网 IP 或域名访问；HTTPS 代理可复用现有服务，不限定使用 Nginx。普通本地环境仅用于模拟测试。
 - 采用 AGPL-3.0-only 许可证。
