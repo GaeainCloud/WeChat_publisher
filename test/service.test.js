@@ -6,12 +6,11 @@ import { join } from 'node:path';
 import { createServer } from 'node:net';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { readConfig } from '../src/config.js';
 import { createApp } from '../src/app.js';
 import { imageBytes, publicRequest } from '../src/network.js';
 import { cleanHtml } from '../src/drafts.js';
 
-import { PNG, mockWechat } from './fixtures.js';
+import { PNG, mockWechat, readTestConfig } from './fixtures.js';
 const APP_A='wx1111111111111111', APP_B='wx2222222222222222', SECRET='a'.repeat(32);
 const json = value => ({ status:200, headers:{}, body:Buffer.from(JSON.stringify(value)) });
 
@@ -23,7 +22,7 @@ async function freePort() {
 async function fixture(t, dependencies = {}) {
   const dataDir=mkdtempSync(join(process.env.TEST_ARTIFACT_DIR || tmpdir(),'wechat-draft-test-'));
   const port=await freePort();
-  const config=readConfig({PORT:String(port),DATA_DIR:dataDir});
+  const config=readTestConfig({PORT:String(port),DATA_DIR:dataDir});
   const upstream=mockWechat();
   const service=createApp(config,{request:upstream.request,egressRequest:async()=>json({ip:'8.8.8.8'}),...dependencies});
   const listener=service.app.listen(port,'127.0.0.1');
@@ -34,7 +33,8 @@ async function fixture(t, dependencies = {}) {
     const res=await fetch(`${config.publicUrl}${path}`,{method,headers:{'Content-Type':'application/json',...(authenticated?{Cookie:cookie,'X-CSRF-Token':csrf}:{}),...headers},body:body===undefined?undefined:JSON.stringify(body)});
     return {status:res.status,headers:res.headers,data:await res.json()};
   }
-  const setup=await request('/api/setup',{method:'POST',body:{password:'test-password-123',confirmPassword:'test-password-123'}});
+  const setupToken=new URLSearchParams(new URL(service.getSetupUrl()).hash.slice(1)).get('setup');
+  const setup=await request('/api/setup',{method:'POST',headers:{'X-Setup-Token':setupToken},body:{password:'test-password-123',confirmPassword:'test-password-123'}});
   assert.equal(setup.status,200); cookie=setup.headers.get('set-cookie').split(';')[0]; csrf=setup.data.csrf;
   async function account(appId=APP_A) {
     const added=await request('/api/accounts',{method:'POST',body:{name:appId===APP_A?'测试号 A':'测试号 B',appId,appSecret:SECRET}});

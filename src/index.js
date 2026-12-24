@@ -5,6 +5,8 @@ const config = readConfig();
 const service = createApp(config);
 const server = service.app.listen(config.port, config.host, () => {
   console.log(`WeChat_publisher 已启动：${config.publicUrl}`);
+  const setupUrl = service.getSetupUrl();
+  if (setupUrl) console.log(`首次使用，请打开此一次性链接创建管理员密码：\n${setupUrl}`);
 });
 server.requestTimeout = 180_000;
 server.headersTimeout = 30_000;

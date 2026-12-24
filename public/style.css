@@ -3,3 +3,5 @@
  .form-grid input:not([type=checkbox]):not([type=radio]),.form-grid select{height:40px;min-width:0}
 
 .wechat-connection-fields input,.wechat-connection-fields textarea{border:1px solid #dcdfd9;border-radius:10px;padding:11px 12px;font:inherit;color:var(--ink);background:#fff}.wechat-connection-fields label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#4b5268}.panel-head{margin-bottom:20px}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}#toast{max-width:90vw;z-index:40}.topbar{gap:16px}.top-actions{gap:8px}@media(max-width:700px){.topbar{flex-wrap:wrap}}
+
+.setup-intro{margin:0;color:var(--muted);font-size:13px;line-height:1.7}

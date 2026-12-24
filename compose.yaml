@@ -18,7 +18,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||4210)+'/healthz',{headers:{Host:new URL(process.env.PUBLIC_BASE_URL).host}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "require('node:http').get({hostname:'127.0.0.1',port:process.env.PORT||4210,path:'/healthz',headers:{Host:new URL(process.env.PUBLIC_BASE_URL).host}},r=>{r.resume();process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3

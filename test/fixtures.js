@@ -1,3 +1,10 @@
+import { readConfig } from '../src/config.js';
+
+export function readTestConfig(env) {
+  const config = readConfig({ ...env, PUBLIC_BASE_URL: 'https://publish.example.com', EGRESS_IPS: '8.8.8.8' });
+  return { ...config, host: '127.0.0.1', publicUrl: `http://127.0.0.1:${config.port}`, local: true, egressIps: [], trustProxy: false };
+}
+
 export const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a7mkAAAAASUVORK5CYII=';
 const json = value => ({ status:200, headers:{}, body:Buffer.from(JSON.stringify(value)) });
 export function mockWechat() {

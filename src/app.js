@@ -2,15 +2,16 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { AppError, hashPassword, checkPassword, isPublicIp } from './security.js';
+import { AppError, hashPassword, checkPassword, isPublicIp, opaque } from './security.js';
 import { createStore } from './store.js';
 import { Wechat } from './wechat.js';
 import { createDraftService } from './drafts.js';
 import { mountMcp } from './mcp.js';
 import { serviceRequest } from './network.js';
 
-const passwordSchema = z.string().min(12, '管理密码至少 12 个字符').max(256);
+const passwordSchema = z.string().min(12, '管理员密码至少 12 个字符').max(256);
 const credentialSchema = z.object({ name: z.string().trim().max(60).optional(), appId: z.string().regex(/^wx[a-zA-Z0-9]{16}$/), appSecret: z.string().regex(/^[a-zA-Z0-9]{32}$/) }).strict();
 const redactAccount = row => ({ id: row.id, name: row.name, appId: row.app_id, enabled: Boolean(row.enabled), status: row.status, statusMessage: row.status_message, observedIp: row.observed_ip, checkedAt: row.checked_at, createdAt: row.created_at });
 
@@ -19,7 +20,12 @@ export function createApp(config, dependencies = {}) {
   const wechat = dependencies.wechat || new Wechat(store, dependencies.request);
   const drafts = createDraftService(store, wechat);
   let passwordHash = existsSync(config.passwordFile) ? JSON.parse(readFileSync(config.passwordFile, 'utf8')).passwordHash : null;
-  if (!passwordHash && !config.local) throw new Error('请先运行 pnpm setup 设置管理密码后再部署公网服务');
+  let setupToken = passwordHash ? null : opaque();
+  const setupAllowed = req => {
+    const supplied = req.headers['x-setup-token'];
+    return !passwordHash && setupToken && typeof supplied === 'string' && Buffer.byteLength(supplied) === Buffer.byteLength(setupToken)
+      && timingSafeEqual(Buffer.from(supplied), Buffer.from(setupToken));
+  };
   let detectedIp = null, detectedAt = null;
   const egress = () => ({ ips: config.egressIps.length ? config.egressIps : detectedIp ? [detectedIp] : [], source: config.egressIps.length ? 'configured' : 'observed', detectedIp, detectedAt });
   const savePassword = async password => {
@@ -56,21 +62,21 @@ export function createApp(config, dependencies = {}) {
   };
   app.get('/api/session', (req, res) => {
     const session = store.session(getSessionToken(req));
-    res.json({ authenticated: Boolean(session), setupRequired: !passwordHash, csrf: session?.csrf || null });
+    res.json({ authenticated: Boolean(session), setupRequired: !passwordHash, setupAllowed: Boolean(setupAllowed(req)), csrf: session?.csrf || null });
   });
   app.post('/api/setup', limit(5, 60_000), async (req, res) => {
-    const peer = req.socket.remoteAddress;
-    if (passwordHash || !config.local || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(peer)) throw new AppError('初始化入口不可用', 403);
+    if (!setupAllowed(req)) throw new AppError('请使用首次启动日志中的初始化链接；已有管理员密码时不能重复初始化', 403);
     const password = passwordSchema.parse(req.body.password);
-    if (req.body.confirmPassword !== password) throw new AppError('两次输入的管理密码不一致');
+    if (req.body.confirmPassword !== password) throw new AppError('两次输入的管理员密码不一致');
     // Reserve the one-time setup slot before the asynchronous password derivation.
     passwordHash = 'setup-in-progress';
     try { await savePassword(password); } catch (error) { passwordHash = null; throw error; }
+    setupToken = null;
     const session = establish(res); res.json({ ok: true, csrf: session.csrf });
   });
   app.post('/api/login', limit(6, 60_000), async (req, res) => {
     const password = z.string().max(256).parse(req.body.password);
-    if (!passwordHash || passwordHash === 'setup-in-progress' || !await checkPassword(password, passwordHash)) throw new AppError('管理密码不正确', 401);
+    if (!passwordHash || passwordHash === 'setup-in-progress' || !await checkPassword(password, passwordHash)) throw new AppError('管理员密码不正确', 401);
     const session = establish(res); res.json({ ok: true, csrf: session.csrf });
   });
   app.use('/api', (req, res, next) => {
@@ -81,7 +87,7 @@ export function createApp(config, dependencies = {}) {
   });
   app.post('/api/logout', (req, res) => { store.logout(getSessionToken(req)); res.clearCookie('draft_session', { path: '/' }); res.json({ ok: true }); });
   app.post('/api/password', async (req, res) => {
-    if (!await checkPassword(z.string().max(256).parse(req.body.currentPassword), passwordHash)) throw new AppError('当前管理密码不正确');
+    if (!await checkPassword(z.string().max(256).parse(req.body.currentPassword), passwordHash)) throw new AppError('当前管理员密码不正确');
     await savePassword(passwordSchema.parse(req.body.password));
     store.db.prepare('DELETE FROM sessions').run();
     res.json({ ok: true, csrf: establish(res).csrf });
@@ -136,5 +142,5 @@ export function createApp(config, dependencies = {}) {
     const status = error instanceof AppError ? error.status : error instanceof z.ZodError ? 400 : error.type === 'entity.too.large' ? 413 : error instanceof SyntaxError ? 400 : 500;
     res.status(status).json({ error: error instanceof AppError ? error.message : error instanceof z.ZodError ? '请检查输入格式和长度' : status === 413 ? '提交内容过大' : status === 400 ? '请求格式不正确' : '服务暂时无法处理请求', code: error.code || 'request_error', ...(error.details || {}) });
   });
-  return { app, store, wechat, drafts, close: () => store.close() };
+  return { app, store, wechat, drafts, getSetupUrl: () => setupToken && !passwordHash ? `${config.publicUrl}/#setup=${setupToken}` : null, close: () => store.close() };
 }
